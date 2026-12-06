@@ -1,49 +1,92 @@
 blueprint:
-  name: 3D-Drucker Licht nach Druck ausschalten
-  description: Schaltet das Licht des 3D-Druckers automatisch aus, sobald der Druckstatus auf „Fertig“ wechselt. Optional kann eine Verzögerung eingestellt werden.
+  name: 3D-Drucker Licht aus & Benachrichtigung nach Druckende
+  description: Schaltet das Druckerlicht aus und sendet optional eine Benachrichtigung, sobald der Status von „Druckt“ auf „Fertig“ wechselt.
   domain: automation
   input:
     drucker_status:
       name: Drucker-Status Sensor
-      description: Der Sensor, der den aktuellen Zustand des Druckers anzeigt (z. B. sensor.drucker_print_status).
+      description: Der Sensor, der den Druckstatus anzeigt (z. B. sensor.p1s_..._druckstatus).
       selector:
         entity:
           domain: sensor
+    status_druckend:
+      name: Status-Text für „Druckt“ (Vorheriger Zustand)
+      description: Verhindert Fehlauslösungen beim Neustart von Home Assistant (z. B. running oder printing).
+      default: "running"
+      selector:
+        text:
     status_fertig:
-      name: Status-Text für „Fertig“
-      description: Der exakte Wert, den der Sensor anzeigt, wenn der Druck beendet ist (z. B. finish, finished, complete, standby). Groß-/Kleinschreibung beachten!
+      name: Status-Text für „Fertig“ (Ziel-Zustand)
+      description: Der Status bei abgeschlossenem Druck (z. B. finish, finished oder complete).
       default: "finish"
       selector:
         text:
+    verzoegerung:
+      name: Wartezeit nach Druckende
+      description: Wie lange soll der Status „Fertig“ anliegen, bevor das Licht ausgeht? (Bricht automatisch ab, falls ein neuer Druck startet).
+      default:
+        hours: 0
+        minutes: 0
+        seconds: 30
+      selector:
+        duration:
     drucker_licht:
       name: Drucker-Licht
-      description: Die Licht-Entität (oder ein schaltbarer Zwischenstecker) für die Beleuchtung des Druckers.
+      description: Die Beleuchtung oder smarte Steckdose des Druckers.
       selector:
         entity:
           domain:
             - light
             - switch
-    verzoegerung:
-      name: Verzögerung (optional)
-      description: Wartezeit nach Druckende, bevor das Licht ausgeschaltet wird (nützlich, um das fertige Teil noch kurz zu begutachten oder für Zeitraffer-Aufnahmen).
-      default:
-        hours: 0
-        minutes: 2
-        seconds: 0
+    benachrichtigung_aktivieren:
+      name: Handy-Benachrichtigung senden?
+      description: Aktivieren, wenn nach dem Druck eine Push-Nachricht gesendet werden soll.
+      default: false
       selector:
-        duration:
+        boolean:
+    ziel_geraet:
+      name: Smartphone für Benachrichtigung (optional)
+      description: Wähle das Gerät aus, das die Nachricht erhalten soll (nur nötig, wenn oben aktiviert).
+      default: ""
+      selector:
+        device:
+          integration: mobile_app
+    nachricht_titel:
+      name: Titel der Benachrichtigung
+      default: "3D-Drucker"
+      selector:
+        text:
+    nachricht_text:
+      name: Text der Benachrichtigung
+      default: "Der Druck ist fertig!"
+      selector:
+        text:
 
 mode: single
 
-trigger:
-  - platform: state
+variables:
+  send_notification: !input benachrichtigung_aktivieren
+
+triggers:
+  - trigger: state
     entity_id: !input drucker_status
+    from: !input status_druckend
     to: !input status_fertig
+    for: !input verzoegerung
 
-condition: []
+conditions: []
 
-action:
-  - delay: !input verzoegerung
-  - service: homeassistant.turn_off
+actions:
+  - action: homeassistant.turn_off
     target:
       entity_id: !input drucker_licht
+  - if:
+      - condition: template
+        value_template: "{{ send_notification }}"
+    then:
+      - action: notify.send_message
+        target:
+          device_id: !input ziel_geraet
+        data:
+          title: !input nachricht_titel
+          message: !input nachricht_text
