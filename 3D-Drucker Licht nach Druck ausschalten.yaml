@@ -26,8 +26,8 @@ blueprint:
       description: Wie lange soll der Status „Fertig“ anliegen, bevor das Licht ausgeht? (Bricht automatisch ab, falls ein neuer Druck startet).
       default:
         hours: 0
-        minutes: 0
-        seconds: 30
+        minutes: 5
+        seconds: 0
       selector:
         duration:
     drucker_licht:
