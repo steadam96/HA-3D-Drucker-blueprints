@@ -1,0 +1,49 @@
+blueprint:
+  name: 3D-Drucker Licht nach Druck ausschalten
+  description: Schaltet das Licht des 3D-Druckers automatisch aus, sobald der Druckstatus auf „Fertig“ wechselt. Optional kann eine Verzögerung eingestellt werden.
+  domain: automation
+  input:
+    drucker_status:
+      name: Drucker-Status Sensor
+      description: Der Sensor, der den aktuellen Zustand des Druckers anzeigt (z. B. sensor.drucker_print_status).
+      selector:
+        entity:
+          domain: sensor
+    status_fertig:
+      name: Status-Text für „Fertig“
+      description: Der exakte Wert, den der Sensor anzeigt, wenn der Druck beendet ist (z. B. finish, finished, complete, standby). Groß-/Kleinschreibung beachten!
+      default: "finish"
+      selector:
+        text:
+    drucker_licht:
+      name: Drucker-Licht
+      description: Die Licht-Entität (oder ein schaltbarer Zwischenstecker) für die Beleuchtung des Druckers.
+      selector:
+        entity:
+          domain:
+            - light
+            - switch
+    verzoegerung:
+      name: Verzögerung (optional)
+      description: Wartezeit nach Druckende, bevor das Licht ausgeschaltet wird (nützlich, um das fertige Teil noch kurz zu begutachten oder für Zeitraffer-Aufnahmen).
+      default:
+        hours: 0
+        minutes: 2
+        seconds: 0
+      selector:
+        duration:
+
+mode: single
+
+trigger:
+  - platform: state
+    entity_id: !input drucker_status
+    to: !input status_fertig
+
+condition: []
+
+action:
+  - delay: !input verzoegerung
+  - service: homeassistant.turn_off
+    target:
+      entity_id: !input drucker_licht
