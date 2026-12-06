@@ -8,12 +8,6 @@ Willkommen in meinem Repository für Home Assistant Blueprints! Hier findest du 
 
 Dieser Blueprint schaltet die Beleuchtung deines 3D-Druckers automatisch aus, sobald ein Druckvorgang abgeschlossen ist. Optional lässt sich eine Verzögerung einstellen, damit das fertige Bauteil noch kurz beleuchtet bleibt oder Zeitraffer-Aufnahmen sauber beendet werden können.
 
-### ⚡ Direkt-Import in Home Assistant
-
-Klicke auf den Button, um den Blueprint direkt in deine Home Assistant Instanz zu importieren:
-
-[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://home-assistant.io)](https://home-assistant.io)
-
 ### ✨ Funktionen
 * **Universell einsetzbar:** Kompatibel mit gängigen Integrationen wie Bambu Lab, OctoPrint, Moonraker/Klipper oder Prusa.
 * **Flexible Lichtsteuerung:** Unterstützt sowohl integrierte Drucker-LEDs (`light`) als auch nachgerüstete LED-Streifen an smarten Steckdosen (`switch`).
