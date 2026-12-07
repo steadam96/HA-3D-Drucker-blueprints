@@ -8,11 +8,7 @@ Willkommen in meinem Repository für Home Assistant Blueprints rund um das Thema
 
 Dieser Blueprint schaltet die Beleuchtung deines 3D-Druckers automatisch aus und sendet auf Wunsch eine Push-Benachrichtigung an dein Smartphone, sobald ein Druck abgeschlossen ist.
 
-### ⚡ Direkt-Import in Home Assistant
 
-Klicke auf den Button, um den Blueprint direkt in deine Home Assistant Instanz zu importieren:
-
-[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://home-assistant.io)](https://home-assistant.io)
 
 ### ✨ Funktionen & Konfiguration
 * **Schutz vor Fehlalarmen:** Reagiert gezielt auf den Statuswechsel (z. B. von *running* auf *finish*) und nutzt eine einstellbare Wartezeit, um Fehlauslösungen nach Neustarts zu verhindern.
