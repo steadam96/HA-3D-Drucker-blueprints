@@ -1,0 +1,94 @@
+blueprint:
+  name: 3D-Drucker Licht aus & Benachrichtigung nach Druckende
+  description: Schaltet das Druckerlicht aus und sendet optional eine Benachrichtigung, sobald der Status von „Druckt“ auf „Fertig“ wechselt.
+  domain: automation
+  input:
+    drucker_status:
+      name: Drucker-Status Sensor
+      description: Wähle zuerst den Sensor aus, der den aktuellen Druckstatus meldet (z. B. sensor.p1s_..._druckstatus).
+      selector:
+        entity:
+          domain: sensor
+    status_druckend:
+      name: Status für „Druckt“ (Vorheriger Zustand)
+      description: Wähle den Status aus, den der Drucker während des Drucks hat (z. B. running oder printing).
+      default: "running"
+      selector:
+        state:
+          entity_id: !input drucker_status
+    status_fertig:
+      name: Status für „Fertig“ (Ziel-Zustand)
+      description: Wähle den Status aus, den der Drucker nach Abschluss des Drucks annimmt (z. B. finish oder finished).
+      default: "finish"
+      selector:
+        state:
+          entity_id: !input drucker_status
+    verzoegerung:
+      name: Wartezeit nach Druckende
+      description: Wie lange soll der Status „Fertig“ anliegen, bevor das Licht ausgeht? (Bricht automatisch ab, falls ein neuer Druck startet).
+      default:
+        hours: 0
+        minutes: 0
+        seconds: 30
+      selector:
+        duration:
+    drucker_licht:
+      name: Drucker-Licht
+      description: Die Beleuchtung oder smarte Steckdose des Druckers.
+      selector:
+        entity:
+          domain:
+            - light
+            - switch
+    benachrichtigung_aktivieren:
+      name: Handy-Benachrichtigung senden?
+      description: Aktivieren, wenn nach dem Druck eine Push-Nachricht gesendet werden soll.
+      default: false
+      selector:
+        boolean:
+    ziel_geraet:
+      name: Smartphone für Benachrichtigung (optional)
+      description: Wähle das Gerät aus, das die Nachricht erhalten soll (nur nötig, wenn oben aktiviert).
+      default: ""
+      selector:
+        device:
+          integration: mobile_app
+    nachricht_titel:
+      name: Titel der Benachrichtigung
+      default: "3D-Drucker"
+      selector:
+        text:
+    nachricht_text:
+      name: Text der Benachrichtigung
+      default: "Der Druck ist fertig!"
+      selector:
+        text:
+
+mode: single
+
+variables:
+  send_notification: !input benachrichtigung_aktivieren
+
+triggers:
+  - trigger: state
+    entity_id: !input drucker_status
+    from: !input status_druckend
+    to: !input status_fertig
+    for: !input verzoegerung
+
+conditions: []
+
+actions:
+  - action: homeassistant.turn_off
+    target:
+      entity_id: !input drucker_licht
+  - if:
+      - condition: template
+        value_template: "{{ send_notification }}"
+    then:
+      - action: notify.send_message
+        target:
+          device_id: !input ziel_geraet
+        data:
+          title: !input nachricht_titel
+          message: !input nachricht_text
