@@ -5,24 +5,40 @@ blueprint:
   input:
     drucker_status:
       name: Drucker-Status Sensor
-      description: Wähle zuerst den Sensor aus, der den aktuellen Druckstatus meldet (z. B. sensor.p1s_..._druckstatus).
+      description: Wähle den Sensor aus, der den aktuellen Druckstatus meldet (z. B. sensor.p1s_..._druckstatus).
       selector:
         entity:
           domain: sensor
     status_druckend:
       name: Status für „Druckt“ (Vorheriger Zustand)
-      description: Wähle den Status aus, den der Drucker während des Drucks hat (z. B. running oder printing).
+      description: Wähle den Status aus, den dein Drucker während des Drucks hat (oder tippe einen eigenen Wert ein).
       default: "running"
       selector:
-        state:
-          entity_id: !input drucker_status
+        select:
+          custom_value: true
+          options:
+            - label: "running (Bambu Lab)"
+              value: "running"
+            - label: "Printing (OctoPrint / Prusa)"
+              value: "Printing"
+            - label: "printing (Klipper / Moonraker)"
+              value: "printing"
     status_fertig:
       name: Status für „Fertig“ (Ziel-Zustand)
-      description: Wähle den Status aus, den der Drucker nach Abschluss des Drucks annimmt (z. B. finish oder finished).
+      description: Wähle den Status aus, den dein Drucker nach Abschluss des Drucks annimmt (oder tippe einen eigenen Wert ein).
       default: "finish"
       selector:
-        state:
-          entity_id: !input drucker_status
+        select:
+          custom_value: true
+          options:
+            - label: "finish (Bambu Lab)"
+              value: "finish"
+            - label: "Operational (OctoPrint)"
+              value: "Operational"
+            - label: "complete (Klipper / Moonraker)"
+              value: "complete"
+            - label: "Finished (Prusa)"
+              value: "Finished"
     verzoegerung:
       name: Wartezeit nach Druckende
       description: Wie lange soll der Status „Fertig“ anliegen, bevor das Licht ausgeht? (Bricht automatisch ab, falls ein neuer Druck startet).
