@@ -1,36 +1,144 @@
-alias: P1s Auto aus nach status
-description: ''
+blueprint:
+  name: 3D-Drucker nach letztem Druck ausschalten (mit Uhrzeit & Abkühlschutz)
+  description: Schaltet die Steckdose des 3D-Druckers nach Druckende ab einer frei anpassbaren Uhrzeit aus, sobald die Düse ausreichend abgekühlt ist.
+  domain: automation
+  input:
+    drucker_status:
+      name: Drucker-Status Sensor
+      description: Der Sensor, der den aktuellen Druckstatus meldet (z. B. sensor.p1s_..._druckstatus).
+      selector:
+        entity:
+          domain: sensor
+    status_druckend:
+      name: Status für „Druckt“ (Vorheriger Zustand)
+      description: Verhindert Fehlauslösungen beim Neustart von Home Assistant.
+      default: "running"
+      selector:
+        select:
+          custom_value: true
+          options:
+            - label: "running (Bambu Lab)"
+              value: "running"
+            - label: "Printing (OctoPrint / Prusa)"
+              value: "Printing"
+            - label: "printing (Klipper / Moonraker)"
+              value: "printing"
+    status_fertig:
+      name: Status für „Fertig“ (Ziel-Zustand)
+      description: Der Status nach Abschluss des Drucks.
+      default: "finish"
+      selector:
+        select:
+          custom_value: true
+          options:
+            - label: "finish (Bambu Lab)"
+              value: "finish"
+            - label: "Operational (OctoPrint)"
+              value: "Operational"
+            - label: "complete (Klipper / Moonraker)"
+              value: "complete"
+            - label: "Finished (Prusa)"
+              value: "Finished"
+    wartezeit_nach_druck:
+      name: Wartezeit nach Druckende
+      description: Mindestwartezeit im Status „Fertig“, bevor weiter geprüft wird (bricht ab, wenn ein neuer Druck startet).
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
+    uhrzeit_helfer:
+      name: Zeit-Helfer (Ab welcher Uhrzeit ausschalten?)
+      description: Wähle einen Zeit-Helfer (input_datetime) aus. Diesen kannst du aufs Dashboard legen, um die Uhrzeit jederzeit flexibel anzupassen!
+      selector:
+        entity:
+          domain: input_datetime
+    duesen_sensor:
+      name: Düsentemperatur-Sensor (Abkühlschutz)
+      description: Schützt das Hotend vor Verstopfung (Heat Creep), indem erst nach dem Abkühlen abgeschaltet wird.
+      selector:
+        entity:
+          domain: sensor
+          device_class: temperature
+    max_temperatur:
+      name: Maximale Düsentemperatur beim Ausschalten (°C)
+      description: Erst wenn die Düse unter diesen Wert fällt, wird der Strom getrennt (Empfehlung: 50–55 °C).
+      default: 55
+      selector:
+        number:
+          min: 30
+          max: 100
+          unit_of_measurement: "°C"
+          mode: slider
+    drucker_steckdose:
+      name: Smarte Steckdose des Druckers
+      description: Der Schalter (switch), der den Drucker vom Strom trennt.
+      selector:
+        entity:
+          domain: switch
+    benachrichtigung_aktivieren:
+      name: Handy-Benachrichtigung beim Ausschalten senden?
+      default: false
+      selector:
+        boolean:
+    ziel_geraet:
+      name: Smartphone für Benachrichtigung (optional)
+      default: ""
+      selector:
+        device:
+          integration: mobile_app
+    nachricht_titel:
+      name: Titel der Benachrichtigung
+      default: "3D-Drucker"
+      selector:
+        text:
+    nachricht_text:
+      name: Text der Benachrichtigung
+      default: "Druck beendet und Drucker wurde sicher ausgeschaltet."
+      selector:
+        text:
+
+mode: single
+
+variables:
+  send_notification: !input benachrichtigung_aktivieren
+  target_temp: !input max_temperatur
+  nozzle_entity: !input duesen_sensor
+
 triggers:
   - trigger: state
-    entity_id:
-      - sensor.p1s_01p09c480501178_druckstatus
-    from:
-      - running
-    to:
-      - finish
-    for:
-      hours: 0
-      minutes: 10
-      seconds: 0
+    entity_id: !input drucker_status
+    from: !input status_druckend
+    to: !input status_fertig
+    for: !input wartezeit_nach_druck
+
 conditions:
-  - condition: temperature.is_value
-    target:
-      entity_id: sensor.p1s_01p09c480501178_temperatur_der_duse
-    options:
-      threshold:
-        type: below
-        value:
-          active_choice: number
-          number: 55
-          unit_of_measurement: °C
-      for:
-        hours: 0
-        minutes: 0
-        seconds: 30
+  - condition: time
+    after: !input uhrzeit_helfer
+
 actions:
+  - if:
+      - condition: template
+        value_template: "{{ states(nozzle_entity) | float(999) >= target_temp }}"
+    then:
+      - wait_for_trigger:
+          - trigger: numeric_state
+            entity_id: !input duesen_sensor
+            below: !input max_temperatur
+        timeout:
+          minutes: 30
+        continue_on_timeout: false
   - action: switch.turn_off
-    metadata: {}
     target:
-      entity_id: switch.eve_energy_20ebo8301
-    data: {}
-mode: single
+      entity_id: !input drucker_steckdose
+  - if:
+      - condition: template
+        value_template: "{{ send_notification }}"
+    then:
+      - action: notify.send_message
+        target:
+          device_id: !input ziel_geraet
+        data:
+          title: !input nachricht_titel
+          message: !input nachricht_text
