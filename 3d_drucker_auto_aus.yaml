@@ -63,7 +63,7 @@ blueprint:
           device_class: temperature
     max_temperatur:
       name: Maximale Düsentemperatur beim Ausschalten (°C)
-      description: Erst wenn die Düse unter diesen Wert fällt, wird der Strom getrennt (Empfehlung: 50–55 °C).
+      description: Erst wenn die Düse unter diesen Wert fällt, wird der Strom getrennt (Empfehlung 50–55 °C).
       default: 55
       selector:
         number:
