@@ -1,0 +1,36 @@
+alias: P1s Auto aus nach status
+description: ''
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.p1s_01p09c480501178_druckstatus
+    from:
+      - running
+    to:
+      - finish
+    for:
+      hours: 0
+      minutes: 10
+      seconds: 0
+conditions:
+  - condition: temperature.is_value
+    target:
+      entity_id: sensor.p1s_01p09c480501178_temperatur_der_duse
+    options:
+      threshold:
+        type: below
+        value:
+          active_choice: number
+          number: 55
+          unit_of_measurement: °C
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 30
+actions:
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id: switch.eve_energy_20ebo8301
+    data: {}
+mode: single
